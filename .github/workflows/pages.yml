@@ -1,0 +1,36 @@
+name: Publish Prism Hall
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+        type: string
+      digest:
+        required: true
+        type: string
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: prism-pages
+jobs:
+  publish:
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Retrieve approved export
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern prism.zip
+          echo "$DIGEST  prism.zip" | sha256sum -c
+          unzip -q prism.zip -d site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
